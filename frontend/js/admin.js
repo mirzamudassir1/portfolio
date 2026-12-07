@@ -65,7 +65,7 @@ function showLogin(msg = '') {
     box(`
     <h2>Admin login</h2>
     <form id="lf">
-      <input id="lu" placeholder="Username (mirzamudassir)" autocomplete="username">
+      <input id="lu" placeholder="Username (admin)" autocomplete="username">
       <input id="lp" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px">
       <button type="submit" id="lSub" style="margin-top:12px;width:100%;padding:9px;font-size:14px;">Login</button>
       <div class="st" id="ls" style="min-height:20px;margin-top:10px;">${esc(msg)}</div>

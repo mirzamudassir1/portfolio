@@ -2133,10 +2133,58 @@ addEventListener('blur', () => {
     nitroBurstTimer = 0;
 });
 
-const forward = () => keys.KeyW || keys.ArrowUp;
-const backward = () => keys.KeyS || keys.ArrowDown;
-const left = () => keys.KeyA || keys.ArrowLeft;
-const right = () => keys.KeyD || keys.ArrowRight;
+// ---------- On-screen joystick (bottom-right, works with touch / mouse / pen) ----------
+const joy = { x: 0, y: 0 }; // x: -1 (left) .. 1 (right), y: -1 (down/back) .. 1 (up/forward)
+const JOY_DEAD = 0.28;
+
+(function createJoystick() {
+    const base = document.createElement('div');
+    base.id = 'joystick';
+    base.setAttribute('aria-label', 'Joystick: steer the boat or walk');
+    const knob = document.createElement('div');
+    knob.id = 'joystickKnob';
+    base.appendChild(knob);
+    document.body.appendChild(base);
+
+    let activeId = null;
+    const setFromEvent = (e) => {
+        const r = base.getBoundingClientRect();
+        const maxR = r.width / 2 - knob.offsetWidth / 2;
+        let dx = e.clientX - (r.left + r.width / 2);
+        let dy = e.clientY - (r.top + r.height / 2);
+        const len = Math.hypot(dx, dy);
+        if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joy.x = dx / maxR;
+        joy.y = -dy / maxR;
+        // Pushing forward while moored casts off, same as pressing SPACE
+        if (joy.y > JOY_DEAD && mode === 'ship' && state === 'docked') handleSpace();
+    };
+    const release = (e) => {
+        if (e.pointerId !== activeId) return;
+        activeId = null;
+        joy.x = 0; joy.y = 0;
+        knob.style.transform = 'translate(0, 0)';
+        base.classList.remove('active');
+    };
+    base.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        activeId = e.pointerId;
+        base.setPointerCapture(e.pointerId);
+        base.classList.add('active');
+        setFromEvent(e);
+    });
+    base.addEventListener('pointermove', (e) => { if (e.pointerId === activeId) setFromEvent(e); });
+    base.addEventListener('pointerup', release);
+    base.addEventListener('pointercancel', release);
+    addEventListener('blur', () => release({ pointerId: activeId }));
+})();
+
+const forward = () => keys.KeyW || keys.ArrowUp || joy.y > JOY_DEAD;
+const backward = () => keys.KeyS || keys.ArrowDown || joy.y < -JOY_DEAD;
+const left = () => keys.KeyA || keys.ArrowLeft || joy.x < -JOY_DEAD;
+const right = () => keys.KeyD || keys.ArrowRight || joy.x > JOY_DEAD;
 
 // ---------- Orbit camera (drag = spin 360, wheel/pinch = zoom, double-click = reset) ----------
 const canvas = renderer.domElement;
